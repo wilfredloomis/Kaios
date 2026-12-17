@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-BACKEND_URL="https://cloud.jefflumber341.workers.dev/"
+BACKEND_URL="${KAI_CLOUD_BUILD_URL:-}"
 BUILD_MODE="release"
 PROJECT_TYPE="auto"
 PACKAGE_NAME=""
@@ -10,6 +10,7 @@ APP_NAME=""
 OUT_DIR="./cloud-build-output"
 POLL_SECONDS=8
 MAX_POLLS=300
+EXPECTED_SIGNER_SHA256="${KAI_CLOUD_SIGNER_SHA256:-}"
 
 usage() {
   cat <<'EOF'
@@ -23,10 +24,18 @@ Options:
   --package-name NAME   Android package name override
   --mode MODE           release or debug. Default: release
   --project-type TYPE   auto, flutter, react_native, expo, native_android, capacitor, cordova, ionic
-  --backend URL         Worker backend URL. Default: https://cloud.jefflumber341.workers.dev/
+  --backend URL         Explicit cloud-build backend URL (required)
+  --signer-sha256 HEX   Optional expected APK signer certificate SHA-256
   --out DIR             Output directory. Default: ./cloud-build-output
   --poll SECONDS        Poll interval. Default: 8
   --help                Show this help
+
+Security:
+  This script uploads the complete source archive to the backend you provide.
+  No third-party backend is selected by default. Set --backend or KAI_CLOUD_BUILD_URL
+  only when you trust the service operator and its artifact-signing process.
+  The backend must return a SHA-256 for the artifact ZIP. Pin the APK signer with
+  --signer-sha256 or KAI_CLOUD_SIGNER_SHA256 for release verification.
 
 Example:
   bash termux-cloud-build.sh app.zip --app-name "My App" --mode release
@@ -127,6 +136,37 @@ normalize_backend() {
   printf '%s' "$url"
 }
 
+normalize_sha256() {
+  printf '%s' "$1" | tr 'A-F' 'a-f' | tr -d ':[:space:]'
+}
+
+file_sha256() {
+  local path="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$path" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$path" | awk '{print $1}'
+  else
+    fail "sha256sum or shasum is required to verify build artifacts"
+  fi
+}
+
+verify_apk_signer() {
+  local apk="$1"
+  local expected
+  expected=$(normalize_sha256 "$EXPECTED_SIGNER_SHA256")
+  [ -n "$expected" ] || return 0
+  need_command apksigner
+  local actual
+  actual=$(apksigner verify --print-certs "$apk" 2>/dev/null \
+    | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+    | head -n 1)
+  actual=$(normalize_sha256 "$actual")
+  [ -n "$actual" ] || fail "Could not read APK signer certificate SHA-256"
+  [ "$actual" = "$expected" ] || fail "APK signer certificate does not match the pinned SHA-256"
+  info "APK signer certificate verified"
+}
+
 SOURCE_ZIP=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -148,6 +188,10 @@ while [ $# -gt 0 ]; do
       ;;
     --backend)
       BACKEND_URL="${2:-}"
+      shift 2
+      ;;
+    --signer-sha256)
+      EXPECTED_SIGNER_SHA256="${2:-}"
       shift 2
       ;;
     --out)
@@ -182,6 +226,11 @@ case "$PROJECT_TYPE" in auto|flutter|react_native|expo|native_android|capacitor|
 
 need_command curl
 need_command unzip
+[[ -n "$BACKEND_URL" ]] || fail "No cloud-build backend configured. Use --backend URL or set KAI_CLOUD_BUILD_URL."
+case "$BACKEND_URL" in
+  https://*) ;;
+  *) fail "Cloud-build backend must use HTTPS" ;;
+esac
 PYTHON=$(find_python)
 
 BACKEND_URL=$(normalize_backend "$BACKEND_URL")
@@ -289,17 +338,26 @@ info "Finding artifact"
 artifact_json=$(curl_json GET "$BACKEND_URL/artifact-info?run_id=$run_id&job_id=$job_id&prefix=apk")
 artifact_id=$(printf '%s' "$artifact_json" | json_get artifact_id)
 artifact_name=$(printf '%s' "$artifact_json" | json_get name)
+artifact_sha256=$(printf '%s' "$artifact_json" | json_get sha256)
+[ -n "$artifact_sha256" ] || fail "Backend artifact-info did not return a SHA-256 checksum"
+artifact_sha256=$(normalize_sha256 "$artifact_sha256")
+printf '%s' "$artifact_sha256" | grep -Eq '^[0-9a-f]{64}$' \
+  || fail "Backend returned an invalid artifact SHA-256"
 info "Artifact: $artifact_name ($artifact_id)"
 
 artifact_zip="$OUT_DIR/${artifact_name:-apk-$job_id}.zip"
 info "Downloading artifact ZIP"
 curl_download "$BACKEND_URL/artifact?run_id=$run_id&job_id=$job_id&prefix=apk" "$artifact_zip"
+actual_artifact_sha256=$(normalize_sha256 "$(file_sha256 "$artifact_zip")")
+[ "$actual_artifact_sha256" = "$artifact_sha256" ] || fail "Downloaded artifact ZIP failed SHA-256 verification"
+info "Artifact ZIP checksum verified"
 
 extract_dir="$TMP_DIR/artifact"
 mkdir -p "$extract_dir"
 unzip -q "$artifact_zip" -d "$extract_dir"
 apk_path=$(find "$extract_dir" -name '*.apk' -type f | head -n 1)
 [ -n "$apk_path" ] || fail "No APK found inside artifact ZIP: $artifact_zip"
+verify_apk_signer "$apk_path"
 
 safe_app_name=$(printf '%s' "$APP_NAME" | tr -c 'A-Za-z0-9._-' '_')
 output_apk="$OUT_DIR/${safe_app_name}_${BUILD_MODE}_${job_id}.apk"

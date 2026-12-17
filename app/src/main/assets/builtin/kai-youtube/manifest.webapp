@@ -1,0 +1,19 @@
+{
+  "name": "Kai YouTube",
+  "description": "A lightweight YouTube launcher with search, quick destinations, and keypad controls",
+  "version": "1.0.0",
+  "type": "privileged",
+  "launch_path": "/index.html",
+  "orientation": "portrait-primary",
+  "icons": {
+    "56": "/icon-56.png",
+    "112": "/icon-112.png"
+  },
+  "developer": {
+    "name": "Kai Runtime"
+  },
+  "kai_runtime": {
+    "viewport_profile": "adaptive",
+    "input_profile": "auto"
+  }
+}

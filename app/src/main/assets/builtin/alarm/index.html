@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Alarm</title>
+<style>
+  :root{
+    --bg:#0d0d10; --surface:#1c1c22; --surface-2:#26262e;
+    --teal:#00C8BE; --purple:#6b4bff; --red:#ff5470;
+    --text:#fff; --text-dim:rgba(255,255,255,.55); --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;
+    height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+  /* Header */
+  .hdr{display:flex;align-items:center;justify-content:space-between;padding:20px 18px 14px;flex-shrink:0}
+  .hdr h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .add-btn{background:var(--teal);color:#04201e;border:none;border-radius:14px;width:40px;height:40px;
+    font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:400;
+    box-shadow:0 4px 14px rgba(0,200,190,.3);transition:transform .08s}
+  .add-btn:active{transform:scale(.9)}
+  /* Clock */
+  .clock-wrap{padding:8px 0 18px;text-align:center;flex-shrink:0}
+  .clock{font-size:58px;font-weight:200;letter-spacing:2px}
+  .clock-date{font-size:13px;color:var(--text-dim);margin-top:4px;letter-spacing:.3px}
+  /* List */
+  .alarms-list{flex:1;overflow-y:auto;padding:4px 14px 24px}
+  .alarm-card{background:var(--surface);border-radius:18px;padding:16px 18px;margin-bottom:12px;
+    display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);
+    transition:background .15s}
+  .alarm-card.active-alarm{background:var(--surface-2);border-color:rgba(0,200,190,.35)}
+  .alarm-card:not(.active-alarm) .alarm-time{color:var(--text-dim)}
+  .alarm-left{flex:1;min-width:0}
+  .alarm-time{font-size:32px;font-weight:300;letter-spacing:1px}
+  .alarm-label{font-size:12px;color:var(--text-dim);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+  .alarm-right{display:flex;align-items:center;gap:12px}
+  /* Toggle switch */
+  .toggle{position:relative;width:46px;height:26px;flex-shrink:0}
+  .toggle input{opacity:0;width:0;height:0;position:absolute}
+  .slider{position:absolute;inset:0;background:rgba(255,255,255,.16);border-radius:26px;cursor:pointer;transition:background .2s}
+  .slider::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .toggle input:checked + .slider{background:var(--teal)}
+  .toggle input:checked + .slider::after{transform:translateX(20px)}
+  .del-btn{background:none;border:none;color:var(--red);cursor:pointer;padding:4px;display:flex;opacity:.75}
+  .del-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--text-dim)}
+  .empty-state p{font-size:14px}
+  /* Modal */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center;z-index:10}
+  .overlay.show{display:flex}
+  .sheet{background:var(--surface);border-radius:24px 24px 0 0;padding:24px 20px 32px;width:100%;max-width:460px;
+    border-top:1px solid var(--line);animation:slideUp .22s ease}
+  @keyframes slideUp{from{transform:translateY(40px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  .sheet h2{font-size:17px;font-weight:600;color:var(--teal);margin-bottom:18px}
+  .form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  .form-row label{font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px}
+  .form-row input{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:#fff;font-size:16px;padding:12px 14px;outline:none;font-family:inherit}
+  .form-row input:focus{border-color:var(--teal)}
+  .form-row input[type=time]{color-scheme:dark}
+  .sheet-btns{display:flex;gap:12px;margin-top:6px}
+  .btn-cancel{flex:1;background:var(--surface-2);border:none;color:var(--text-dim);border-radius:12px;padding:13px;cursor:pointer;font-size:15px;font-family:inherit}
+  .btn-save{flex:1;background:var(--teal);color:#04201e;border:none;border-radius:12px;padding:13px;cursor:pointer;font-size:15px;font-weight:700;font-family:inherit}
+  /* Ringing overlay */
+  .ring-overlay{display:none;position:fixed;inset:0;background:rgba(6,6,10,.97);flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20}
+  .ring-overlay.show{display:flex}
+  .bell{width:76px;height:76px;stroke:var(--teal);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:swing 1s ease-in-out infinite}
+  @keyframes swing{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+  .ring-time{font-size:64px;font-weight:200;letter-spacing:2px}
+  .ring-label{font-size:18px;color:var(--text-dim)}
+  .ring-btn{background:var(--teal);color:#04201e;border:none;border-radius:50px;padding:15px 46px;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px}
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h1>Alarm</h1>
+  <button class="add-btn" id="add-btn">+</button>
+</div>
+<div class="clock-wrap">
+  <div class="clock" id="clock">--:--</div>
+  <div class="clock-date" id="clock-date"></div>
+</div>
+<div class="alarms-list" id="alarms-list"></div>
+
+<!-- Add alarm sheet -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2>New Alarm</h2>
+    <div class="form-row">
+      <label>Time</label>
+      <input type="time" id="alarm-time">
+    </div>
+    <div class="form-row">
+      <label>Label (optional)</label>
+      <input type="text" id="alarm-label" placeholder="Alarm" maxlength="40">
+    </div>
+    <div class="sheet-btns">
+      <button class="btn-cancel" id="cancel-btn">Cancel</button>
+      <button class="btn-save" id="save-btn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ringing overlay -->
+<div class="ring-overlay" id="ring-overlay">
+  <svg class="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+  <div class="ring-time" id="ring-time"></div>
+  <div class="ring-label" id="ring-label"></div>
+  <button class="ring-btn" id="dismiss-btn">Dismiss</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'kai_alarms_v1';
+let audioCtx = null, ringing = false;
+
+function loadAlarms() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+}
+function saveAlarms(a) { localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); }
+
+function fmtTime(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+function renderAlarms() {
+  const alarms = loadAlarms();
+  const list = document.getElementById('alarms-list');
+  if (alarms.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5">
+        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6M22 6l-3-3"/>
+      </svg>
+      <p>No alarms. Tap + to add one.</p>
+    </div>`;
+    return;
+  }
+  list.innerHTML = alarms.map((a, i) => `
+    <div class="alarm-card${a.enabled ? ' active-alarm' : ''}">
+      <div class="alarm-left">
+        <div class="alarm-time">${fmtTime(a.time)}</div>
+        <div class="alarm-label">${escHtml(a.label || 'Alarm')}</div>
+      </div>
+      <div class="alarm-right">
+        <label class="toggle">
+          <input type="checkbox" ${a.enabled ? 'checked' : ''} data-idx="${i}" class="toggle-cb">
+          <span class="slider"></span>
+        </label>
+        <button class="del-btn" data-idx="${i}" aria-label="Delete">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.toggle-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const alarms = loadAlarms();
+      alarms[cb.dataset.idx].enabled = cb.checked;
+      saveAlarms(alarms); renderAlarms();
+    });
+  });
+  list.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const alarms = loadAlarms();
+      alarms.splice(btn.dataset.idx, 1);
+      saveAlarms(alarms); renderAlarms();
+    });
+  });
+}
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Live clock + alarm check
+function tickClock() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  document.getElementById('clock').textContent = `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('clock-date').textContent =
+    `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+  if (s === 0 && !ringing) {
+    const hhmm = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+    const alarms = loadAlarms();
+    const match = alarms.find(a => a.enabled && a.time === hhmm);
+    if (match) ring(match);
+  }
+}
+
+function ring(alarm) {
+  ringing = true;
+  document.getElementById('ring-time').textContent = fmtTime(alarm.time);
+  document.getElementById('ring-label').textContent = alarm.label || 'Alarm';
+  document.getElementById('ring-overlay').classList.add('show');
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); playBeep(); } catch(e) {}
+}
+
+function playBeep() {
+  if (!audioCtx || !ringing) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.frequency.value = 880; osc.type = 'sine';
+  gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+  if (ringing) setTimeout(playBeep, 1200);
+}
+
+document.getElementById('dismiss-btn').addEventListener('click', () => {
+  ringing = false;
+  document.getElementById('ring-overlay').classList.remove('show');
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+});
+
+document.getElementById('add-btn').addEventListener('click', () => {
+  const now = new Date();
+  document.getElementById('alarm-time').value =
+    `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('alarm-label').value = '';
+  document.getElementById('overlay').classList.add('show');
+});
+document.getElementById('cancel-btn').addEventListener('click', () => {
+  document.getElementById('overlay').classList.remove('show');
+});
+document.getElementById('save-btn').addEventListener('click', () => {
+  const time = document.getElementById('alarm-time').value;
+  if (!time) return;
+  const label = document.getElementById('alarm-label').value.trim();
+  const alarms = loadAlarms();
+  alarms.push({ id: Date.now(), time, label, enabled: true });
+  alarms.sort((a, b) => a.time.localeCompare(b.time));
+  saveAlarms(alarms);
+  document.getElementById('overlay').classList.remove('show');
+  renderAlarms();
+});
+
+setInterval(tickClock, 1000); tickClock();
+renderAlarms();
+</script>
+</body>
+</html>

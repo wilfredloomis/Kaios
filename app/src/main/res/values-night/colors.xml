@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#FFFF8A57</color>
+    <color name="primary_dark">#FFFF7433</color>
+    <color name="screen_background">#FF111217</color>
+    <color name="panel_surface">#FF1C1D24</color>
+    <color name="secondary_surface">#FF292A33</color>
+    <color name="system_bar">#FF111217</color>
+    <color name="keypad_background">#FF18191F</color>
+    <color name="key_background">#FF292A33</color>
+    <color name="key_text">#FFF1F1F4</color>
+    <color name="text_primary">#FFF1F1F4</color>
+    <color name="text_secondary">#FFC4C5CC</color>
+</resources>
