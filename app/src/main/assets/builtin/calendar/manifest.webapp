@@ -1,0 +1,8 @@
+{
+  "name": "Calendar",
+  "version": "1.0",
+  "launch_path": "/index.html",
+  "icons": { "128": "/icon.svg" },
+  "orientation": "portrait",
+  "permissions": {}
+}

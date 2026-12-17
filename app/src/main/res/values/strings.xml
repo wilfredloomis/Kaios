@@ -1,3 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kai Runtime</string>
+    <string name="launcher_title">Installed Apps</string>
+    <string name="install_app">Install App</string>
+    <string name="settings">Settings</string>
+    <string name="debug_panel">Debug</string>
+    <string name="no_apps">No apps installed</string>
+    <string name="import_zip">Import ZIP file</string>
+    <string name="import_folder">Import app folder</string>
+    <string name="soft_left">Back</string>
+    <string name="soft_right">Options</string>
+    <string name="app_info">App Info</string>
+    <string name="permissions">Permissions</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="clear_data">Clear Data</string>
+    <string name="reload">Reload</string>
+    <string name="force_stop">Force Stop</string>
+    <string name="compatibility_profile">Compatibility Profile</string>
+    <string name="user_agent">Browser identity</string>
+    <string name="user_agent_hint">KaiOS asks sites for their lightweight build. Modern gets the full site, which some sign-ins now require.</string>
+    <string name="emulator_time">Emulator date and time</string>
+    <string name="emulator_time_hint">Used only inside KaiOS apps. The Android device clock is not changed.</string>
+    <string name="use_device_time">Use device time</string>
+    <string name="emulator_settings">Emulator Settings</string>
+    <string name="emulator_shell">Emulator shell</string>
+    <string name="show_emulator_status_bar">Show emulator status bar</string>
+    <string name="show_keypad_on_launch">Show virtual keypad when an app starts</string>
+    <string name="keep_media_in_background">Continue media while the emulator is in the background</string>
+    <string name="save_settings">Save settings</string>
 </resources>

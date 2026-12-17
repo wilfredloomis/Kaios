@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Notes</title>
+<style>
+  :root{
+    --bg:#0d0d10; --surface:#1c1c22; --surface-2:#26262e;
+    --teal:#00C8BE; --purple:#6b4bff; --red:#ff5470;
+    --text:#fff; --text-dim:rgba(255,255,255,.55); --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  /* Views */
+  .view{display:none;flex-direction:column;height:100vh}
+  .view.active{display:flex}
+  /* List view */
+  .hdr{display:flex;align-items:center;justify-content:space-between;padding:20px 18px 14px;flex-shrink:0}
+  .hdr h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+  .add-btn{background:var(--teal);color:#04201e;border:none;border-radius:14px;width:40px;height:40px;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 14px rgba(0,200,190,.3);transition:transform .08s}
+  .add-btn:active{transform:scale(.9)}
+  .notes-list{flex:1;overflow-y:auto;padding:4px 14px 24px}
+  .note-card{background:var(--surface);border-radius:16px;padding:15px 16px;margin-bottom:12px;cursor:pointer;transition:background .15s;border:1px solid var(--line);position:relative;overflow:hidden}
+  .note-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--purple)}
+  .note-card:active{background:var(--surface-2)}
+  .note-title{font-size:15px;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+  .note-preview{font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}
+  .note-date{font-size:11px;color:rgba(0,200,190,.75);margin-top:8px;padding-left:6px;text-transform:uppercase;letter-spacing:.4px}
+  .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--text-dim)}
+  .empty-state svg{opacity:.5}
+  .empty-state p{font-size:14px}
+  /* Edit view */
+  .edit-hdr{display:flex;align-items:center;gap:8px;padding:16px 12px;flex-shrink:0}
+  .back-btn{background:var(--surface);border:none;color:var(--teal);cursor:pointer;padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600}
+  .back-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .title-input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:18px;font-weight:600;font-family:inherit;min-width:0}
+  .title-input::placeholder{color:rgba(255,255,255,.3)}
+  .del-note-btn{background:none;border:none;color:var(--red);cursor:pointer;padding:6px;display:flex;opacity:.8}
+  .del-note-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .body-input{flex:1;background:none;border:none;outline:none;color:rgba(255,255,255,.9);font-size:16px;line-height:1.7;padding:8px 18px 18px;resize:none;font-family:inherit;overflow-y:auto}
+  .body-input::placeholder{color:rgba(255,255,255,.25)}
+  ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:2px}
+</style>
+</head>
+<body>
+<!-- List view -->
+<div class="view active" id="list-view">
+  <div class="hdr">
+    <h1>Notes</h1>
+    <button class="add-btn" id="new-note-btn">+</button>
+  </div>
+  <div id="notes-container" class="notes-list"></div>
+</div>
+
+<!-- Edit view -->
+<div class="view" id="edit-view">
+  <div class="edit-hdr">
+    <button class="back-btn" id="back-btn">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Notes
+    </button>
+    <input class="title-input" id="note-title" type="text" placeholder="Title">
+    <button class="del-note-btn" id="delete-note-btn" title="Delete">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6"/></svg>
+    </button>
+  </div>
+  <textarea class="body-input" id="note-body" placeholder="Start typing…"></textarea>
+</div>
+
+<script>
+const STORAGE_KEY = 'kai_notes_v1';
+let currentId = null;
+
+function loadNotes() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+function saveNotes(notes) { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); }
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function showList() {
+  document.getElementById('list-view').classList.add('active');
+  document.getElementById('edit-view').classList.remove('active');
+  renderList();
+}
+
+function showEdit(id) {
+  document.getElementById('list-view').classList.remove('active');
+  document.getElementById('edit-view').classList.add('active');
+  currentId = id;
+  const notes = loadNotes();
+  const note = notes.find(n => n.id === id) || { id, title: '', body: '', updatedAt: Date.now() };
+  document.getElementById('note-title').value = note.title;
+  document.getElementById('note-body').value = note.body;
+  setTimeout(() => {
+    const b = document.getElementById('note-body');
+    b.focus();
+    b.setSelectionRange(b.value.length, b.value.length);
+  }, 80);
+}
+
+function saveCurrentNote() {
+  if (currentId === null) return;
+  const title = document.getElementById('note-title').value.trim();
+  const body = document.getElementById('note-body').value;
+  if (!title && !body) return;
+  let notes = loadNotes();
+  const idx = notes.findIndex(n => n.id === currentId);
+  const note = { id: currentId, title: title || 'Untitled', body, updatedAt: Date.now() };
+  if (idx >= 0) notes[idx] = note; else notes.unshift(note);
+  notes.sort((a, b) => b.updatedAt - a.updatedAt);
+  saveNotes(notes);
+}
+
+function renderList() {
+  const notes = loadNotes();
+  const container = document.getElementById('notes-container');
+  if (notes.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M9 12h6m-6 4h6M7 4H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V6a2 2 0 00-2-2h-2"/>
+        <rect x="7" y="2" width="10" height="4" rx="1"/>
+      </svg>
+      <p>No notes yet. Tap + to create one.</p>
+    </div>`;
+    return;
+  }
+  container.innerHTML = notes.map(n => {
+    const preview = n.body.replace(/\n/g, ' ').slice(0, 80);
+    return `<div class="note-card" data-id="${n.id}">
+      <div class="note-title">${escHtml(n.title)}</div>
+      ${preview ? `<div class="note-preview">${escHtml(preview)}</div>` : ''}
+      <div class="note-date">${fmtDate(n.updatedAt)}</div>
+    </div>`;
+  }).join('');
+  container.querySelectorAll('.note-card').forEach(card => {
+    card.addEventListener('click', () => showEdit(card.dataset.id));
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('new-note-btn').addEventListener('click', () => {
+  const id = 'note_' + Date.now();
+  showEdit(id);
+});
+
+document.getElementById('back-btn').addEventListener('click', () => {
+  saveCurrentNote();
+  showList();
+});
+
+document.getElementById('delete-note-btn').addEventListener('click', () => {
+  if (!currentId) return;
+  let notes = loadNotes();
+  notes = notes.filter(n => n.id !== currentId);
+  saveNotes(notes);
+  currentId = null;
+  showList();
+});
+
+document.getElementById('note-title').addEventListener('input', saveCurrentNote);
+document.getElementById('note-body').addEventListener('input', saveCurrentNote);
+
+showList();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="theme-color" content="#0b0e12"/>
+<title>LensKai</title>
+<link rel="stylesheet" href="style.css"/>
+<!-- Optional flourish; app degrades gracefully to Fira Sans offline. Remove for strict offline builds. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ═══ SVG icon set ═══ -->
+<svg width="0" height="0" id="defs" aria-hidden="true" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 2 5.6 13.2h4.6L9 22l7.4-11.2h-4.6L13 2z"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12l-3-3M20 16H8l3 3"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="2"/><path d="M3 18.5l5.2-6.2 3.8 4 3-3.2 6 5.4H3z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 12.5 21.5 8.7v6.6z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M10 7V4.5h4V7M7.5 7l.8 13h7.4l.8-13"/></symbol>
+</svg>
+
+<!-- ═══ VIEWFINDER ═══ -->
+<main class="screen active" id="scr-vf">
+  <div id="vf-wrap">
+    <video id="vf" autoplay playsinline muted></video>
+    <div id="grid" class="hidden"><i></i><i></i><i></i><i></i></div>
+    <div id="reticle"><b></b><b></b><b></b><b></b></div>
+  </div>
+
+  <div id="err" class="hidden">
+    <p id="err-msg">Camera unavailable</p>
+    <span class="hint">Press <b>OK</b> to retry</span>
+  </div>
+
+  <header id="hud-top">
+    <div class="chip accent" id="chip-mode">
+      <svg class="ic"><use xlink:href="#i-photo" href="#i-photo"/></svg><span id="mode-label">PHOTO</span>
+    </div>
+    <div class="chip" id="chip-flash">
+      <svg class="ic"><use xlink:href="#i-flash" href="#i-flash"/></svg><b id="flash-a" class="hidden">A</b>
+    </div>
+    <div class="chip mono" id="chip-zoom">1.0×</div>
+    <div class="chip mono" id="chip-clock">--:--</div>
+  </header>
+
+  <div id="rec" class="hidden"><i class="dot"></i><span class="mono" id="rec-time">00:00</span></div>
+  <div id="zoomrail" class="hidden"><div id="zoomfill"></div></div>
+  <div id="countdown" class="hidden">3</div>
+
+  <footer id="hud-bottom">
+    <div id="btn-lib" role="button" aria-label="Gallery">
+      <span id="last-thumb"><svg class="ic"><use xlink:href="#i-photo" href="#i-photo"/></svg></span>
+    </div>
+    <div id="btn-shutter" role="button" aria-label="Capture"><i></i></div>
+    <div id="btn-flip" role="button" aria-label="Flip camera">
+      <svg class="ic"><use xlink:href="#i-flip" href="#i-flip"/></svg>
+    </div>
+  </footer>
+
+  <div class="softrow"><span>Gallery</span><span>Settings</span></div>
+</main>
+
+<!-- ═══ GALLERY ═══ -->
+<section class="screen" id="scr-gal">
+  <header id="gal-head">
+    <h1>Gallery</h1>
+    <nav id="tabs">
+      <button class="tab on" data-t="photo">PHOTOS <em id="cnt-p">0</em></button>
+      <button class="tab" data-t="video">VIDEOS <em id="cnt-v">0</em></button>
+    </nav>
+    <p id="gal-hint">◀▶▲▼ move · 1 photos · 2 videos · OK open</p>
+  </header>
+  <div id="gal-body">
+    <div id="gal-grid"></div>
+    <div id="gal-empty" class="hidden">
+      <svg class="ic big"><use xlink:href="#i-photo" href="#i-photo"/></svg>
+      <p>Nothing here yet.<br/>Go shoot something.</p>
+    </div>
+    <div id="gal-load">SCANNING</div>
+  </div>
+  <div class="softrow"><span>Back</span><span id="gal-soft-r">Delete</span></div>
+</section>
+
+<!-- ═══ VIEWER ═══ -->
+<section class="screen" id="scr-view">
+  <div id="view-stage"></div>
+  <div id="view-meta" class="mono"></div>
+  <div class="softrow"><span>Back</span><span>Delete</span></div>
+</section>
+
+<!-- ═══ SETTINGS ═══ -->
+<section class="screen" id="scr-set">
+  <header id="set-head">
+    <h1>Settings</h1>
+    <span class="hint">▲▼ select · ◀▶ / OK change</span>
+  </header>
+  <ul id="set-list"></ul>
+  <div class="softrow"><span>Back</span><span>Change</span></div>
+</section>
+
+<div id="fx"></div>
+<div id="toast" class="hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
