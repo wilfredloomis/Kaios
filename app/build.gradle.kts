@@ -1,28 +1,24 @@
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
 android {
-    namespace = "com.kaios.runner"
-    compileSdk = 36
+    namespace = "com.example.kairuntime"
+    compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.kaios.runner"
+        applicationId = "com.example.kairuntime"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.5.0"
+        versionCode = 12
+        versionName = "0.3.6"
 
-        vectorDrawables { useSupportLibrary = true }
         ndk {
-            abiFilters.clear()
-            // GeckoView carries large native libraries. Ship one 64-bit ARM APK instead of
-            // bundling both ARM architectures, which keeps the download and install smaller.
-            abiFilters.add("arm64-v8a")
+            abiFilters += setOf("armeabi-v7a", "arm64-v8a")
         }
+
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
     }
 
     buildTypes {
@@ -37,15 +33,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures {
-        compose = true
-    }
-
-    testOptions {
-        unitTests {
-            isReturnDefaultValues = true
-        }
-    }
 }
 
 kotlin {
@@ -55,30 +42,11 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling.preview)
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons)
-    implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.geckoview)
-    implementation(libs.nanohttpd)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
-
-    testImplementation(libs.junit)
-    // android.jar's org.json is stubbed for local unit tests; the real implementation
-    // lets the manifest-parsing tests run on the JVM without an emulator.
-    testImplementation(libs.json)
+    implementation("androidx.core:core:1.15.0") {
+        version {
+            strictly("1.15.0")
+        }
+    }
+    implementation("org.mozilla.geckoview:geckoview:150.0.20260511200624")
+    testImplementation("junit:junit:4.13.2")
 }
